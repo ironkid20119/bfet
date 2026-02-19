@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>BFE:T</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: #0b0c15;
+            color: #ddd;
+            font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .game-container {
+            width: 100%;
+            max-width: 1600px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 20px;
+            align-items: start;
+        }
+
+        /* panels */
+        .panel {
+            background: #14161f;
+            border: 1px solid #2f354a;
+            border-radius: 28px;
+            padding: 22px 18px;
+            box-shadow: 0 16px 32px rgba(0,0,0,0.8);
+            backdrop-filter: blur(2px);
+            transition: all 0.1s;
+            height: fit-content;
+        }
+        .panel-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin: 0 0 18px 0;
+            background: linear-gradient(145deg, #c6d2ff, #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            border-bottom: 2px dashed #3d435b;
+            padding-bottom: 12px;
+        }
+
+        /* roll area */
+        .roll-area {
+            background: #0e1019;
+            border-radius: 36px;
+            padding: 24px 16px;
+            text-align: center;
+            border: 2px solid #4e546e;
+            margin-bottom: 20px;
+        }
+        .rank-big {
+            font-size: 2.6rem;
+            font-weight: 800;
+            line-height: 1.2;
+            word-break: break-word;
+            text-shadow: 0 0 10px currentColor;
+            transition: color 0.1s, font-family 0.1s;
+        }
+        .rng-value {
+            font-family: 'JetBrains Mono', 'Roboto Mono', monospace;
+            font-size: 1.3rem;
+            background: #1d212f;
+            padding: 8px 18px;
+            border-radius: 60px;
+            display: inline-block;
+            margin: 12px 0 5px;
+            border: 1px solid #4b516a;
+        }
+        .roll-btn {
+            background: #2c334b;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            padding: 18px 20px;
+            border-radius: 60px;
+            font-weight: bold;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 6px 0 #0b0e17;
+            margin: 8px 0;
+        }
+        .roll-btn:active { transform: translateY(5px); box-shadow: none; }
+
+        /* stats */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            background: #1a1e2c;
+            border-radius: 30px;
+            padding: 18px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #262d3f;
+            border-radius: 24px;
+            padding: 14px 8px;
+            text-align: center;
+        }
+        .stat-label { font-size: 0.9rem; color: #9da6c0; }
+        .stat-value { font-size: 1.8rem; font-weight: 800; font-family: monospace; }
+
+        /* orb / inventory */
+        .orb-slot {
+            background: #1c2133;
+            border-radius: 40px;
+            padding: 20px;
+            border: 2px solid #5f6b92;
+            margin-bottom: 20px;
+        }
+        .orb-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .enchant-badge {
+            background: #343f66;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: inline-block;
+            margin: 4px 6px 0 0;
+            border: 1px solid #7789c7;
+        }
+        .inventory-list {
+            max-height: 240px;
+            overflow-y: auto;
+            background: #0f1320;
+            border-radius: 24px;
+            padding: 10px;
+        }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-bottom: 1px solid #2f3447;
+        }
+
+        /* testing panel */
+        .testing-panel {
+            background: #1e1b2b;
+            border: 2px solid #ab7bff;
+            border-radius: 28px;
+            padding: 20px;
+        }
+        .test-title {
+            color: #ccb5ff;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-size: 1rem;
+            margin: 16px 0 8px;
+        }
+        .test-row {
+            display: flex;
+            gap: 10px;
+            margin: 14px 0;
+            flex-wrap: wrap;
+        }
+        .test-input {
+            background: #0d0b18;
+            border: 1px solid #6d5a9c;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 50px;
+            flex: 1 1 180px;
+            font-family: monospace;
+            font-size: 1rem;
+        }
+        .test-btn {
+            background: #584b80;
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.1s;
+            border: 1px solid #9381c7;
+            font-size: 0.95rem;
+        }
+        .test-btn.small { padding: 8px 16px; }
+
+        /* index modal */
+        .index-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 20px 0 10px;
+        }
+        .index-btn {
+            background: #2a2f44;
+            border: 1px solid #656e96;
+            border-radius: 40px;
+            padding: 12px 14px;
+            font-weight: 600;
+            cursor: pointer;
+            flex: 1 1 100px;
+            text-align: center;
+        }
+        .modal-content {
+            background: #1b1f2f;
+            border: 2px solid #808cc9;
+            border-radius: 30px;
+            padding: 20px;
+            max-height: 380px;
+            overflow-y: auto;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        .rank-entry, .enchant-entry {
+            padding: 8px 12px;
+            border-left: 5px solid;
+            margin: 8px 0;
+            background: #10131e;
+            border-radius: 0 16px 16px 0;
+        }
+        .secret-entry {
+            padding: 8px 12px;
+            background: #181c2c;
+            margin: 6px 0;
+            border-radius: 20px;
+            border: 1px solid #5f72a4;
+        }
+    </style>
+    <!-- load all required fonts (from wiki) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Comic+Neue+Angular&family=Sono:wght@700&family=Fondamento:ital@0;1&family=Balthazar&family=Tangerine&family=Guru&family=Accanthis+ADF+Std&family=Roboto+Mono&family=Merriweather&family=Parkinsans&family=Zekton&family=Audiowide&family=Sarpanch&family=Michroma&family=Poppins&family=Press+Start+2P&family=Blaka&family=Special+Elite&display=swap">
+</head>
+<body>
+<div class="game-container" id="gameApp">
+    <!-- LEFT: ROLL & RANKS -->
+    <div class="panel">
+        <div class="panel-title">🎲 BFE:T</div>
+        <div class="roll-area" id="rankDisplayArea">
+            <div class="rank-big" id="currentRankName" style="color:#cccccc; font-family:'Montserrat'">Basic</div>
+            <div class="rng-value" id="currentRNG">1.23</div>
+        </div>
+        <button class="roll-btn" id="rollButton">🔥 ROLL</button>
+
+        <div class="stat-grid">
+            <div class="stat-card"><span class="stat-label">⚡ luck</span><span class="stat-value" id="statLuck">1.0</span></div>
+            <div class="stat-card"><span class="stat-label">📦 bulk</span><span class="stat-value" id="statBulk">1</span></div>
+            <div class="stat-card"><span class="stat-label">⏱️ speed%</span><span class="stat-value" id="statSpeed">0</span></div>
+            <div class="stat-card"><span class="stat-label">🔮 orb</span><span class="stat-value" id="equippedOrbName">none</span></div>
+        </div>
+
+        <!-- index shortcuts -->
+        <div class="index-buttons">
+            <button class="index-btn" id="showRanksIndex">📇 ranks</button>
+            <button class="index-btn" id="showEnchantsIndex">✨ enchants</button>
+            <button class="index-btn" id="showSecretsIndex">🕵️ secrets</button>
+        </div>
+        <div id="indexModal" class="modal-content" style="display: none;"></div>
+    </div>
+
+    <!-- MIDDLE: INVENTORY / ORB / ENCHANTS -->
+    <div class="panel">
+        <div class="panel-title">🧰 INVENTORY</div>
+        <div class="orb-slot">
+            <div class="orb-header">
+                <span style="font-weight:800; font-size:1.4rem;">🔮 equipped</span>
+                <button class="test-btn small" id="unequipOrbBtn">unequip</button>
+            </div>
+            <div id="equippedEnchants" style="margin-top:14px; display: flex; flex-wrap: wrap;">
+                <span class="enchant-badge">— none —</span>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin:16px 0; flex-wrap:wrap;">
+            <button class="test-btn" id="newOrbBtn">✨ create orb</button>
+            <button class="test-btn" id="equipFirstOrbBtn">📦 equip first</button>
+        </div>
+
+        <div style="font-weight:600; margin:12px 0 6px;">your orbs (click to equip)</div>
+        <div class="inventory-list" id="orbInventoryList">
+            <div class="item-row">— empty —</div>
+        </div>
+
+        <div style="margin-top:20px; background:#1a1f2e; border-radius:30px; padding:16px;">
+            <div style="font-weight:600; display:flex; justify-content:space-between;">
+                <span>📦 bulk roll:</span><span id="bulkRollDisplay">1</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: TESTING + SAVE/LOAD -->
+    <div class="panel">
+        <div class="panel-title">🛠️ TESTING</div>
+        <div class="testing-panel">
+            <div class="test-title">⚙️ rig roll (negatives / sci)</div>
+            <div class="test-row">
+                <input type="text" id="rigInput" class="test-input" placeholder="e.g. 0.11, -9.99, 1e6" value="0.11">
+                <button class="test-btn" id="rigRollBtn">RIG</button>
+            </div>
+            <div class="test-title">✨ give enchant (to equipped)</div>
+            <div class="test-row">
+                <input type="text" id="enchantNameInput" class="test-input" placeholder="e.g. Luck I" value="Luck I">
+                <button class="test-btn" id="giveEnchantBtn">GIVE</button>
+            </div>
+            <div class="test-title">📊 edit stats (speed%: +faster / -slower)</div>
+            <div class="test-row">
+                <input type="text" id="editLuck" class="test-input" placeholder="luck" value="1.0">
+                <input type="text" id="editBulk" class="test-input" placeholder="bulk" value="1">
+                <input type="text" id="editSpeed" class="test-input" placeholder="speed%" value="0">
+                <button class="test-btn" id="applyStatsBtn">apply</button>
+            </div>
+            <div class="test-title">🔮 secret luck (% , increases tolerance)</div>
+            <div class="test-row">
+                <input type="text" id="editSecretLuck" class="test-input" placeholder="secret luck %" value="0">
+                <button class="test-btn" id="applySecretLuckBtn">set</button>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:24px; flex-wrap:wrap;">
+                <button class="test-btn" id="saveGameBtn">💾 save</button>
+                <button class="test-btn" id="loadGameBtn">↩️ load</button>
+                <button class="test-btn" id="resetDataBtn">⚠️ reset</button>
+            </div>
+        </div>
+        <div style="margin-top:16px; color:#94a1c7; font-size:0.85rem; padding:0 8px;">
+            ⚡ secret luck expands the "hit window" for secrets (base 1e-6 tolerance)
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // --------------------------------------------------------------
+    // 1. FULL DATA FROM WIKI (normal ranks, secrets, enchants + dev)
+    //    no clover-related enchants (excluded)
+    // --------------------------------------------------------------
+    const normalRanks = [
+        { name: "Basic", rngRange: [1.01,4.99], font:"Montserrat", color:"#aaaaaa" },
+        { name: "Surreal", rngRange: [5,24.99], font:"Montserrat", color:"#6fc3ff" },
+        { name: "Exotic", rngRange: [25,99.99], font:"Montserrat", color:"#8eff8e" },
+        { name: "Divine", rngRange: [100,499.99], font:"Montserrat", color:"#ffe066" },
+        { name: "Blessed", rngRange: [500,999.99], font:"Comic Neue Angular", color:"#ffb3b3" },
+        { name: "[DESTINED]", rngRange: [1000,9999.99], font:"Comic Neue Angular", color:"#ffa64d" },
+        { name: "{UNREAL}", rngRange: [10000,99999.99], font:"Comic Neue Angular", color:"#ff66cc" },
+        { name: "{STARSTRUCK}", rngRange: [100000,499999.99], font:"Sono Bold", color:"#ffff99" },
+        { name: ":RADIANT:", rngRange: [500000,999999.99], font:"Fondamento", color:"#ffd966" },
+        { name: "{THE CHOSEN}", rngRange: [1000000.01,4999999.99], font:"Balthazar", color:"#baffc9" },
+        { name: "-HEAVENLY-", rngRange: [5000000,9999999.99], font:"Fondamento Italic", color:"#a3c4ff" },
+        { name: "?Paradoxical?", rngRange: [10000000,49999999.99], font:"Balthazar", color:"#c0a3ff" },
+        { name: "Immortal", rngRange: [50000000,99999999.99], font:"Fondamento", color:"#ffb3ff" },
+        { name: "”Elusive,,", rngRange: [100000000,499999999.99], font:"Balthazar", color:"#b3ffe6" },
+        { name: "Infinity", rngRange: [500000000,999999999.99], font:"Fondamento", color:"#c2c2ff" },
+        { name: "!Unattainable!", rngRange: [1000000000.01,4999999999.99], font:"Balthazar", color:"#ff9966" },
+        { name: "Empyrean", rngRange: [5000000000,9999999999.98], font:"Fondamento", color:"#ffcc99" },
+        { name: "Archon", rngRange: [10000000000,49999999998.99], font:"Fondamento", color:"#99ccff" },
+        { name: "what", rngRange: [49999999999,99999999999.99], font:"Balthazar", color:"#ff8787" },
+        { name: "R N G E S U S", rngRange: [100000000000,999999999999.99], font:"Guru", color:"#ffd700" },
+        { name: "~☆ VIVID ☆~", rngRange: [1000000000000,9999999999999.99], font:"Accanthis ADF Std", color:"#ee82ee" },
+        { name: "~ The Eternal Overture ~", rngRange: [10000000000000, Infinity], font:"Tangerine", color:"#ffb6c1" }
+    ];
+
+    const secrets = [
+        { display:"0.11", real:5994747.7, name:"¿Attainable¿", font:"Balthazar", color:"#b0e0e6" },
+        { display:"-9.99", real:9999999, name:"minimum!!!", font:"Accanthis", color:"#b0c4de" },
+        { display:"-25", real:25555555, name:"Chill..", font:"Pacifico", color:"#afeeee" },
+        { display:"0.99", real:39999729.09, name:"DOWNPATH", font:"Balthazar", color:"#98fb98" },
+        { display:"-0.05", real:100000100, name:"~ Subaqueous ~", font:"Audiowide", color:"#7fffd4" },
+        { display:"-150501510", real:250000000, name:"=VANGUARD OF WORLDS=", font:"Fondamento Italic", color:"#daa520" },
+        { display:"-30303", real:250555555, name:"Kanye", font:"Sarpanch", color:"#cd853f" },
+        { display:"-0.11", real:353553390.59, name:"Obtainable", font:"Balthazar", color:"#9acd32" },
+        { display:"725000000", real:725000000, name:"-VIRTUAL-", font:"Accanthis ADF Std", color:"#40e0d0" },
+        { display:"0.9", real:750000000, name:"Iridescent", font:"Poppins", color:"#ffb347" },
+        { display:"0", real:1000000000, name:"nil", font:"Balthazar", color:"#b8860b" },
+        { display:"-399", real:2799999999.99, name:"+ Celestrix +", font:"Merriweather", color:"#dda0dd" },
+        { display:"-3.14", real:3141592653.58, name:"π", font:"Merriweather", color:"#f5deb3" },
+        { display:"-0.98", real:18520259177.45, name:"HYPER", font:"Merriweather", color:"#ffa07a" },
+        { display:"-21", real:21000000000, name:"KJ", font:"Montserrat", color:"#c0c0c0" },
+        { display:"-111.11", real:35355339059.32, name:"Legacy Obtainable", font:"Balthazar", color:"#b0c4de" },
+        { display:"-87", real:87000000000, name:"Luminous", font:"Fondamento", color:"#ffe4b5" },
+        { display:"-678", real:678000000000, name:"D O P A M I N E", font:"Press Start 2P", color:"#ff69b4" },
+        { display:"-1764", real:777777777777, name:"Chestnut", font:"Sono Bold", color:"#8b4513" },
+        { display:"-89", real:890000000000, name:"«Divine Intervention»", font:"Balthazar", color:"#f0e68c" },
+        { display:"-1", real:1000000000000, name:"void.", font:"Merriweather", color:"#483d8b" },
+        { display:"-2.11", real:2222222222222, name:"Fantasia", font:"Merriweather", color:"#ffb6c1" },
+        { display:"-0.99", real:3760521517410.46, name:"- HYPER - (Legacy)", font:"Michroma", color:"#ff8c00" },
+        { display:"-0.13", real:1000000, name:"Me", font:"Roboto Mono", color:"#66cdaa" },
+        { display:"-12.12", real:16666666, name:"Snowflake", font:"Comic Neue Angular", color:"#add8e6" },
+        { display:"0", real:25000000, name:"SUBZERO", font:"Sarpanch", color:"#87cefa" },
+        { display:"-43", real:45898459, name:"chip", font:"Comic Neue Angular", color:"#d3d3d3" },
+        { display:"-,123456", real:123456789, name:"- BLOODTHIRSTY -", font:"Special Elite", color:"#8b0000" },
+        { display:"-56.56", real:166666666, name:"Winterhowl", font:"Fondamento", color:"#b0e0e6" },
+        { display:"-23", real:232323232, name:"lebron", font:"Comic Neue Angular", color:"#f4a460" },
+        { display:"-2.5", real:250000000, name:"ϟ OVERCLOCKED ϟ", font:"Fondamento Italic", color:"#ff4500" },
+        { display:"-403", real:403000000, name:"SEG_FAULT", font:"Roboto Mono", color:"#2f4f4f" },
+        { display:"-8.1", real:464500000, name:"Quasar", font:"Michroma", color:"#9400d3" },
+        { display:"-6.7", real:670000000, name:"Interstellar", font:"Michroma", color:"#4b0082" },
+        { display:"-7.7", real:700000000, name:"Maniac", font:"Blaka", color:"#dc143c" },
+        { display:"-750", real:750000000, name:"Blooming Flower", font:"Tangerine", color:"#ff69b4" },
+        { display:"-767767.76", real:767676767.67, name:"FLUX", font:"Fondamento", color:"#7b68ee" },
+        { display:"0.5", real:850000000, name:"Wisteria: Phaseoloides", font:"Zekton", color:"#ba55d3" },
+        { display:"-51.41", real:850000000, name:"DARK MAGICIAN", font:"Sarpanch", color:"#9932cc" },
+        { display:"-7", real:1000000000, name:"ARCANE", font:"Zekton", color:"#8a2be2" },
+        { display:"-10.01", real:1000000000, name:"O V E R .", font:"Roboto Mono", color:"#000080" },
+        { display:"-101", real:1101001110, name:"OMNIPHOBIA", font:"TBA", color:"#4b0082" },
+        { display:"120660000", real:1266000000, name:"(Transcendant tier) The Giant", font:"TBA", color:"#2e8b57" },
+        { display:"-7.11", real:3500000000, name:"C O L O S S U S", font:"TBA", color:"#b22222" },
+        { display:"-500000000", real:3600000000, name:"Carnage", font:"Balthazar", color:"#8b0000" },
+        { display:"-5", real:5000000000, name:"• ☆ CATASTROPHIC ☆ •", font:"Fondamento", color:"#ff1493" },
+        { display:"-2e9", real:12500000000, name:"B L O S S O M", font:"Tangerine", color:"#ffb7c5" },
+        { display:"-65536", real:32007006008, name:"《Electroxonian》", font:"Zekton", color:"#00ced1" },
+        { display:"-47", real:47914953275.12, name:"SNOWSTORM", font:"Merriweather", color:"#4682b4" },
+        { display:"-27", real:570000000000, name:"R U N I C", font:"Michroma", color:"#daa520" }
+    ];
+
+    // enchants (NO CLOVER, NO TRANSMUNITY, NO DRUID; added dev exclusives)
+    let enchantList = [
+        { name:"Unusual I", boost:"+25% Variant Luck", rarity:"1/333" },
+        { name:"Unusual II", boost:"+40% Variant Luck", rarity:"1/1665" },
+        { name:"Unusual III", boost:"+65% Variant Luck", rarity:"1/8325" },
+        { name:"Bizarre (Unusual IV)", boost:"+100% Variant Luck", rarity:"1/41625" },
+        { name:"Unique (Unusual V)", boost:"+250% Variant Luck", rarity:"1/20e9" },
+        { name:"Insight I", boost:"+10% Secret Luck", rarity:"1/100" },
+        { name:"Insight II", boost:"+21% Secret Luck", rarity:"1/500" },
+        { name:"Insight III", boost:"+35% Secret Luck", rarity:"1/2500" },
+        { name:"Wisdom (Insight IV)", boost:"+55% Secret Luck", rarity:"1/12500" },
+        { name:"Omniscience (Insight V)", boost:"+100000% Secret Luck", rarity:"1/49999999999" },
+        { name:"Luck I", boost:"+150% Luck", rarity:"1/25" },
+        { name:"Luck II", boost:"+200% Luck", rarity:"1/125" },
+        { name:"Luck III", boost:"+280% Luck", rarity:"1/625" },
+        { name:"Fortune (Luck IV)", boost:"+400% Luck", rarity:"1/3125" },
+        { name:"Fortune II (Luck V)", boost:"+600% Luck", rarity:"1/12800" },
+        { name:"Destiny (Luck VI)", boost:"+1500% Luck", rarity:"1/2e9" },
+        { name:"Magical I", boost:"+15% Enchant Luck", rarity:"1/1000" },
+        { name:"Magical II", boost:"+35% Enchant Luck", rarity:"1/5000" },
+        { name:"Magical III", boost:"+55% Enchant Luck", rarity:"1/25000" },
+        { name:"Supernatural (Magical IV)", boost:"+90% Enchant Luck", rarity:"1/125000" },
+        { name:"Otherworldly (Magical V)", boost:"+300% Enchant Luck", rarity:"1/100e9" },
+        { name:"Speed I", boost:"+20% Roll Speed", rarity:"1/50" },
+        { name:"Speed II", boost:"+33% Roll Speed", rarity:"1/250" },
+        { name:"Speed III", boost:"+44% Roll Speed", rarity:"1/1250" },
+        { name:"Blitz (Speed IV)", boost:"+60% Roll Speed", rarity:"1/6250" },
+        { name:"Overture (Speed V)", boost:"+80% speed, skip cutscene", rarity:"1/1111111" },
+        { name:"Dupe I", boost:"+1 Multi Roll", rarity:"1/200" },
+        { name:"Dupe II", boost:"+2 Multi Roll", rarity:"1/1000" },
+        { name:"Dupe III", boost:"+3 Multi Roll", rarity:"1/5000" },
+        { name:"Replica (Dupe IV)", boost:"+4 Multi Roll", rarity:"1/25000" },
+        { name:"Unlimited (Dupe V)", boost:"+8 Multi Roll", rarity:"1/1e10" },
+        { name:"Omen (Curse I)", boost:"+75% Secret, -350% luck, -50% variant", rarity:"1/5184" },
+        { name:"Gluttony (Curse II)", boost:"+900% luck, +50% secret, -100 bulk, +50% speed", rarity:"1/22650" },
+        { name:"Greed (Curse III)", boost:"-650% luck, -55% secret, +9 multi", rarity:"1/60025" },
+        { name:"Overwhelm (Curse IV)", boost:"+500% luck, +100% secret, +4 bulk, -1000% speed", rarity:"1/60025" },
+        { name:"Avarice (Curse V)", boost:"-2500% luck, -100% secret, +25 bulk, -125% speed", rarity:"1/420175" },
+        { name:"Heresy (Curse VI)", boost:"-10000% luck, -200% speed, +350% secret, +3 bulk", rarity:"1/2941225" },
+        { name:"Alpha", boost:"+10% luck, +5% enchant, +7% speed, +10% variant, +10% secret", rarity:"1/155555" },
+        { name:"Requiem", boost:"+150% luck, +55% enchant, +27% secret, +2 bulk, +55% speed, +35% variant", rarity:"1/100000" },
+        { name:"Genesis (Requiem II)", boost:"+300% luck, +110% enchant, +54% secret, +4 bulk, +75% speed, +70% variant", rarity:"1/2500000" },
+        { name:"Reaper", boost:"allow UNLIMITED aura +150% secret", rarity:"1/666666" },
+        { name:"Anas’ Blessing", boost:"+199% luck, +3 bulk, +39.9% speed, +39.9% enchant, +39.9% variant", rarity:"1/1e6" },
+        // dev exclusives
+        { name:"Almighty", boost:"+10,000,000% luck, +50,000,000% enchant, +10,000,000% secret, +60 multi, +500% speed, +5,000,000% variant", rarity:"dev-exclusive" },
+        { name:"YHWACH", boost:"+100e9% luck, +500e9% enchant, +100e9% secret, +60 multi, -500e9% speed, +500e9% variant", rarity:"dev-exclusive" },
+        { name:"Lol", boost:"+inf% secret, +1e303% enchant, +1 multi", rarity:"dev-exclusive" },
+        { name:"Saigyou Ayakashi", boost:"clover every 50ms (cosmetic)", rarity:"dev-exclusive" }
+    ];
+
+    // player state
+    let player = {
+        luck: 1.0,
+        bulk: 1,
+        speed: 0,
+        secretLuck: 0,      // % (e.g., 10 means +10% tolerance)
+        orbs: [],           // [{ enchants: [{ name }] }]
+        equippedOrbIndex: -1
+    };
+
+    // --------------------------------------------------------------
+    // helper: get rank from RNG (positive)
+    function getRankFromRNG(rng) {
+        if (rng < 1.01) return null; // below minimum
+        for (let i = normalRanks.length-1; i >= 0; i--) {
+            let r = normalRanks[i];
+            if (rng >= r.rngRange[0] && rng <= r.rngRange[1]) return r;
+            if (r.rngRange[1] === Infinity && rng >= r.rngRange[0]) return r;
+        }
+        return normalRanks[0]; // fallback
+    }
+
+    // roll with secret luck tolerance
+    function performRoll() {
+        let results = [];
+        for (let i=0; i<player.bulk; i++) {
+            let raw = (Math.random() ** -1.5) * player.luck;
+            // secret check with tolerance
+            let tolerance = 1e-6 * (1 + player.secretLuck / 100);
+            let foundSecret = secrets.find(s => Math.abs(raw - s.real) <= tolerance);
+            if (foundSecret) {
+                results.push({ type: 'secret', data: foundSecret });
+            } else {
+                let rank = getRankFromRNG(raw);
+                if (rank) results.push({ type: 'rank', data: rank, rng: raw });
+                else results.push({ type: 'unknown', rng: raw }); // below basic
+            }
+        }
+        return results;
+    }
+
+    // render everything
+    function render() {
+        document.getElementById('statLuck').innerText = player.luck.toFixed(3);
+        document.getElementById('statBulk').innerText = player.bulk;
+        document.getElementById('statSpeed').innerText = player.speed;
+        document.getElementById('bulkRollDisplay').innerText = player.bulk;
+
+        // equipped orb display
+        if (player.equippedOrbIndex >= 0 && player.orbs[player.equippedOrbIndex]) {
+            let orb = player.orbs[player.equippedOrbIndex];
+            document.getElementById('equippedOrbName').innerText = `orb #${player.equippedOrbIndex+1}`;
+            let enchDiv = document.getElementById('equippedEnchants');
+            enchDiv.innerHTML = '';
+            if (orb.enchants.length === 0) enchDiv.innerHTML = '<span class="enchant-badge">no enchants</span>';
+            else {
+                orb.enchants.forEach(e => {
+                    let b = document.createElement('span');
+                    b.className = 'enchant-badge';
+                    b.innerText = e.name;
+                    enchDiv.appendChild(b);
+                });
+            }
+        } else {
+            document.getElementById('equippedOrbName').innerText = 'none';
+            document.getElementById('equippedEnchants').innerHTML = '<span class="enchant-badge">— none —</span>';
+        }
+
+        // inventory list
+        let invDiv = document.getElementById('orbInventoryList');
+        invDiv.innerHTML = '';
+        if (player.orbs.length === 0) invDiv.innerHTML = '<div class="item-row">— empty —</div>';
+        else {
+            player.orbs.forEach((orb, idx) => {
+                let row = document.createElement('div');
+                row.className = 'item-row';
+                row.innerHTML = `<span>🔮 orb #${idx+1} (${orb.enchants.length} ench)</span><button class="test-btn small" data-equip-index="${idx}">equip</button>`;
+                invDiv.appendChild(row);
+            });
+            document.querySelectorAll('[data-equip-index]').forEach(b => {
+                b.addEventListener('click', (e) => {
+                    let idx = e.target.getAttribute('data-equip-index');
+                    player.equippedOrbIndex = parseInt(idx);
+                    render();
+                });
+            });
+        }
+    }
+
+    // give enchant to equipped orb
+    function giveEnchantToEquipped(enchantName) {
+        if (player.equippedOrbIndex < 0 || !player.orbs[player.equippedOrbIndex]) {
+            alert('equip an orb first'); return;
+        }
+        let ench = enchantList.find(e => e.name.toLowerCase().trim() === enchantName.toLowerCase().trim());
+        if (!ench) { alert('enchant not found (no clover)'); return; }
+        player.orbs[player.equippedOrbIndex].enchants.push({ name: ench.name });
+        render();
+    }
+
+    // rig roll: display by display match OR treat as raw RNG (negative shows ???)
+    function rigRoll(displayStr) {
+        let trimmed = displayStr.trim();
+        // try to find secret by exact display string match (case insensitive)
+        let secret = secrets.find(s => s.display.toString().toLowerCase() === trimmed.toLowerCase());
+        if (secret) {
+            document.getElementById('currentRankName').innerText = secret.name;
+            document.getElementById('currentRankName').style.fontFamily = secret.font.split(',')[0] || 'Montserrat';
+            document.getElementById('currentRankName').style.color = secret.color || '#cccccc';
+            document.getElementById('currentRNG').innerText = `display: ${secret.display}  real: ${secret.real.toExponential(4)}`;
+            return;
+        }
+        // try parse number
+        let num = parseFloat(trimmed);
+        if (isNaN(num)) {
+            document.getElementById('currentRankName').innerText = '???';
+            document.getElementById('currentRankName').style.color = '#ff5555';
+            document.getElementById('currentRNG').innerText = `invalid input`;
+            return;
+        }
+        if (num < 0) {
+            // negative but not a secret -> show placeholder
+            document.getElementById('currentRankName').innerText = '???';
+            document.getElementById('currentRankName').style.color = '#ff8888';
+            document.getElementById('currentRNG').innerText = `negative RNG: ${num} (no secret)`;
+        } else {
+            let rank = getRankFromRNG(num);
+            if (rank) {
+                document.getElementById('currentRankName').innerText = rank.name;
+                document.getElementById('currentRankName').style.fontFamily = rank.font.split(',')[0];
+                document.getElementById('currentRankName').style.color = rank.color || '#cccccc';
+                document.getElementById('currentRNG').innerText = `rigged RNG: ${num.toExponential(4)}`;
+            } else {
+                document.getElementById('currentRankName').innerText = 'below Basic';
+                document.getElementById('currentRankName').style.color = '#aaa';
+                document.getElementById('currentRNG').innerText = `RNG: ${num}`;
+            }
+        }
+    }
+
+    // --------------------------------------------------------------
+    // event listeners
+    document.getElementById('rollButton').addEventListener('click', ()=>{
+        let res = performRoll();
+        let first = res[0];
+        if (first.type === 'secret') {
+            let s = first.data;
+            document.getElementById('currentRankName').innerText = s.name;
+            document.getElementById('currentRankName').style.fontFamily = s.font.split(',')[0];
+            document.getElementById('currentRankName').style.color = s.color || '#ffaa00';
+            document.getElementById('currentRNG').innerText = `✨ secret (${s.display})`;
+        } else if (first.type === 'rank') {
+            let r = first.data;
+            document.getElementById('currentRankName').innerText = r.name;
+            document.getElementById('currentRankName').style.fontFamily = r.font.split(',')[0];
+            document.getElementById('currentRankName').style.color = r.color || '#cccccc';
+            document.getElementById('currentRNG').innerText = `RNG: ${first.rng.toExponential(4)}`;
+        } else {
+            document.getElementById('currentRankName').innerText = '???';
+            document.getElementById('currentRankName').style.color = '#aaa';
+            document.getElementById('currentRNG').innerText = `RNG: ${first.rng.toExponential(4)} (below min)`;
+        }
+    });
+
+    document.getElementById('rigRollBtn').addEventListener('click', ()=>{
+        let inp = document.getElementById('rigInput').value;
+        rigRoll(inp);
+    });
+
+    document.getElementById('giveEnchantBtn').addEventListener('click', ()=>{
+        let ench = document.getElementById('enchantNameInput').value;
+        giveEnchantToEquipped(ench);
+    });
+
+    document.getElementById('applyStatsBtn').addEventListener('click', ()=>{
+        let l = parseFloat(document.getElementById('editLuck').value);
+        let b = parseInt(document.getElementById('editBulk').value);
+        let s = parseFloat(document.getElementById('editSpeed').value);
+        if (!isNaN(l)) player.luck = l;
+        if (!isNaN(b) && b>0) player.bulk = b;
+        if (!isNaN(s)) player.speed = s;
+        render();
+    });
+
+    document.getElementById('applySecretLuckBtn').addEventListener('click', ()=>{
+        let sl = parseFloat(document.getElementById('editSecretLuck').value);
+        if (!isNaN(sl)) player.secretLuck = sl;
+        render();
+    });
+
+    document.getElementById('newOrbBtn').addEventListener('click', ()=>{
+        player.orbs.push({ enchants: [] });
+        render();
+    });
+
+    document.getElementById('equipFirstOrbBtn').addEventListener('click', ()=>{
+        if (player.orbs.length > 0) { player.equippedOrbIndex = 0; render(); }
+    });
+
+    document.getElementById('unequipOrbBtn').addEventListener('click', ()=>{
+        player.equippedOrbIndex = -1; render();
+    });
+
+    document.getElementById('saveGameBtn').addEventListener('click', ()=>{
+        localStorage.setItem('bfet_save', JSON.stringify(player));
+        alert('saved');
+    });
+
+    document.getElementById('loadGameBtn').addEventListener('click', ()=>{
+        let s = localStorage.getItem('bfet_save');
+        if (s) { player = JSON.parse(s); render(); alert('loaded'); }
+    });
+
+    document.getElementById('resetDataBtn').addEventListener('click', ()=>{
+        player = { luck:1, bulk:1, speed:0, secretLuck:0, orbs:[{enchants:[]}], equippedOrbIndex:0 };
+        render();
+    });
+
+    // index displays
+    function showIndex(type) {
+        let modal = document.getElementById('indexModal');
+        let html = '';
+        if (type === 'ranks') {
+            normalRanks.forEach(r => { html += `<div class="rank-entry" style="border-color:${r.color}; color:${r.color}; font-family:${r.font.split(',')[0]}">${r.name} <span style="color:#aaa; font-family:monospace;">${r.rngRange[0]}–${r.rngRange[1]}</span></div>`; });
+        } else if (type === 'secrets') {
+            secrets.slice(0,50).forEach(s => { html += `<div class="secret-entry" style="border-left-color:${s.color}; color:${s.color}; font-family:${s.font.split(',')[0]}">${s.name} <span style="color:#ccc;">(d:${s.display})</span></div>`; });
+        } else if (type === 'enchants') {
+            enchantList.forEach(e => { html += `<div class="enchant-entry">✨ ${e.name} — ${e.boost} <span style="color:#9da6c0;">${e.rarity}</span></div>`; });
+        }
+        modal.innerHTML = html;
+        modal.style.display = 'block';
+    }
+
+    document.getElementById('showRanksIndex').addEventListener('click', ()=> showIndex('ranks'));
+    document.getElementById('showEnchantsIndex').addEventListener('click', ()=> showIndex('enchants'));
+    document.getElementById('showSecretsIndex').addEventListener('click', ()=> showIndex('secrets'));
+
+    // initialize: at least one orb
+    if (player.orbs.length === 0) player.orbs.push({ enchants: [] });
+    if (player.equippedOrbIndex === -1 && player.orbs.length > 0) player.equippedOrbIndex = 0;
+    render();
+})();
+</script>
+</body>
+</html>
